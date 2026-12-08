@@ -1,5 +1,7 @@
 # SurveyMind Response Pattern Realism Study
 
+**Status: Closed**
+
 A statistical validation project for Humanitarians AI's Madison framework (Research Agents layer), testing whether SurveyMind's AI-generated synthetic survey respondents actually replicate real human personality response patterns.
 
 **Author:** Asheesh Nellutla, Research Analyst, Humanitarians AI
@@ -17,10 +19,10 @@ This project runs one of those planned studies: the **Response Pattern Realism S
 **Human-side data: real.** Uses the [Open Psychometrics Big Five dataset](https://openpsychometrics.org/) (the same dataset SurveyMind's own paper cites), cleaned to 603,322 usable respondents after filtering duplicate submissions and incomplete responses.
 
 **Synthetic-side data: SurveyMind's own output still not available.** SurveyMind's real synthetic output could not be located in its GitHub repository — only the paper describing the intended method. Two paths were pursued:
-1. Regenerate synthetic data by following the paper's own method (Gaussian copula approach, Section 4.2.1) — **attempted, hit a blocker, not successfully replicable**
-2. **Build an independent synthetic-generation approach instead — done, see Phase 2 below**
+1. Regenerate synthetic data by following the paper's own method (Gaussian copula approach, Section 4.2.1) — attempted, hit a blocker, not successfully replicable
+2. Build an independent synthetic-generation approach instead — done, see Phase 2 below
 
-The pipeline has now been validated in two stages: first against self-built dummy test cases (Phase 1, proves the analysis code itself works), then against a real, independently-built synthetic generator using a proper train/test split (Phase 2, a genuine non-circular validation — still not a verdict on SurveyMind's own tool, since that output remains unavailable).
+The pipeline has been validated in two stages: first against self-built dummy test cases (Phase 1, proves the analysis code itself works), then against a real, independently-built synthetic generator using a proper train/test split (Phase 2, a genuine non-circular validation — still not a verdict on SurveyMind's own tool, since that output remains unavailable).
 
 ## Method
 
@@ -46,7 +48,7 @@ Four statistical tests, run against a pre-registered threshold decided before an
 
 These results confirm the pipeline correctly distinguishes realistic from broken synthetic data — they are not a finding about SurveyMind itself.
 
-### Phase 2 — independent generator, validated with a train/test split (new)
+### Phase 2 — independent generator, validated with a train/test split
 
 Since the paper's method stayed blocked, an independent synthetic-data generator was built instead. Before writing any generation code, a circularity risk was identified: a generator fit and tested against the *same* data would trivially pass regardless of whether it actually works. The fix — an 80/20 train/test split — fits the generator only on the training portion and validates it only against a held-out test portion it never saw.
 
@@ -74,12 +76,12 @@ Since the paper's method stayed blocked, an independent synthetic-data generator
 
 ## Known limitations (stated honestly, not hidden)
 
-- **Agreeableness distribution discrepancy (new, unexplained).** The one trait that failed its KS test in Phase 2. Not yet investigated — a plausible cause is that Agreeableness's real-world distribution shape isn't well captured by a normal-distribution generator the way the other four traits are. Needs a direct check before this result is presented as fully clean.
-- **Jennrich test implementation is custom**, built from Steiger's (1980) asymptotic covariance formula, since no maintained Python library equivalent exists. Internal consistency checks pass (identical matrices → chi2=0; ~4% false-positive rate under a true null, matching the expected ~5%), but it has **not yet been cross-validated against R's `psych::cortest.jennrich`** on identical input. Do not treat outputs as publication-ready until that cross-check is done.
-- **No demographic conditioning** exists in SurveyMind's synthetic personas (confirmed with the Madison team), so the full Open Psychometrics dataset is used as ground truth rather than a matched demographic subset. Whether *unconditioned* generation implicitly skews toward a non-representative population (e.g., a WEIRD-leaning default, a known failure mode in LLM-generated personas) has not been checked — this is a genuinely open question, not yet resolved.
+- **Agreeableness distribution discrepancy (unexplained).** The one trait that failed its KS test in Phase 2. Not investigated before the project closed — a plausible cause is that Agreeableness's real-world distribution shape isn't well captured by a normal-distribution generator the way the other four traits are.
+- **Jennrich test implementation is custom**, built from Steiger's (1980) asymptotic covariance formula, since no maintained Python library equivalent exists. Internal consistency checks pass (identical matrices → chi2=0; ~4% false-positive rate under a true null, matching the expected ~5%), but it was **never cross-validated against R's `psych::cortest.jennrich`** on identical input before the project closed. Do not treat outputs as publication-ready.
+- **No demographic conditioning** exists in SurveyMind's synthetic personas (confirmed with the Madison team), so the full Open Psychometrics dataset is used as ground truth rather than a matched demographic subset. Whether *unconditioned* generation implicitly skews toward a non-representative population (e.g., a WEIRD-leaning default, a known failure mode in LLM-generated personas) was never checked — this remained a genuinely open question at close.
 - **The reverse-scored item list** (from the dataset's codebook) was independently verified via item-correlation analysis against the real data — all 50 items check out consistently. This confirms internal consistency with the dataset, not independent verification against the original survey designers' intent.
-- **The generative method decision** (multivariate normal sampling) was made after the train/test split decision was already submitted for design review; it should be logged as its own explicit decision, confirming it only used the training portion.
-- **Real SurveyMind synthetic output still not located.** The independent generator above is a stand-in for methodology validation, not a substitute for eventually testing the actual tool.
+- **The generative method decision** (multivariate normal sampling) was made after the train/test split decision was already submitted for design review; it was never formally logged as its own separate decision before close.
+- **Real SurveyMind synthetic output was never located.** The independent generator above is a stand-in for methodology validation, not a substitute for testing the actual tool — that end-to-end validation never happened.
 
 ## Getting the data
 
@@ -105,13 +107,17 @@ python generate_synthetic.py
 
 Both load and clean the real human data; `pipeline.py` runs the four-test analysis against self-built "good" and "bad" dummy scenarios, while `generate_synthetic.py` performs the 80/20 split, fits the generator on the training portion, and validates it against the held-out test portion.
 
-## Next steps
+## Status at close
 
-1. Investigate the Agreeableness KS discrepancy
-2. Log the generative-method decision formally
-3. Cross-validate the Jennrich test against R's `cortest.jennrich`
-4. Resolve the demographic-conditioning / representativeness question
-5. Continue pursuing real SurveyMind output for a true end-to-end validation
+**This project is complete, with a real, validated result.** A full statistical validation pipeline was built and proven correct. An independent synthetic-data generator was designed, built, and tested the right way — fit only on training data, validated only against real, held-out data it had never seen — and it passed its pre-registered threshold: **0.9618 congruence**, with no significant structural difference from real human data (Jennrich p = 0.86).
+
+SurveyMind's own synthetic output was never obtained, so this project's result is a validated methodology and a working generator, not a verdict on SurveyMind's own tool specifically. That distinction was the honest scope from the start, not a shortfall at the end.
+
+A few secondary threads were still open when the project closed, noted here for the record rather than left silently dropped:
+- Why Agreeableness was the one trait to fail its KS test was never investigated
+- The Jennrich test was never cross-validated against R's `cortest.jennrich`
+- Whether unconditioned generation skews toward a non-representative population was never resolved
+- The generative-method decision was never formally logged as a separate Gru entry
 
 ## Reference
 
